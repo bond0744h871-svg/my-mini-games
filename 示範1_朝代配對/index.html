@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>歷史朝代配對練習 ── 大清與歷代史事</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #120904; /* Very dark rich reddish wood */
+            --bg-wood: #22140c; /* Deep wood brown */
+            --gold-bright: #ffd700;
+            --gold-matte: #d4af37;
+            --china-red: #a82315;
+            --china-red-glow: #e74c3c;
+            --jade-green: #27ae60;
+            --paper-light: #fdfaf2; /* Silk paper ivory */
+            --paper-border: #e6dfd0;
+            --text-dark: #2c1a0c;
+            
+            --font-serif: 'Noto Serif TC', serif;
+            --font-sans: 'Outfit', sans-serif;
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #f5ece3;
+            font-family: var(--font-serif);
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 50% 30%, rgba(168, 35, 21, 0.15) 0%, transparent 60%),
+                radial-gradient(circle at 10% 80%, rgba(212, 175, 55, 0.08) 0%, transparent 40%);
+            background-attachment: fixed;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Title Area */
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px double var(--gold-matte);
+            padding-bottom: 1rem;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--gold-bright);
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+            letter-spacing: 3px;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            font-size: 1.05rem;
+            color: #d1c0b0;
+            letter-spacing: 1px;
+        }
+
+        /* Stats & Controls Bar */
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 1200px;
+            margin-bottom: 1.5rem;
+            background: var(--bg-wood);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1.1rem;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .stat-highlight {
+            font-family: var(--font-sans);
+            color: var(--gold-bright);
+            font-weight: 700;
+            font-size: 1.3rem;
+        }
+
+        .btn-audio {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            color: #f5ece3;
+            padding: 0.4rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: var(--font-serif);
+            font-size: 0.9rem;
+            transition: var(--transition);
+        }
+
+        .btn-audio:hover {
+            background: var(--china-red);
+            border-color: var(--gold-bright);
+        }
+
+        /* Main Workspace layout */
+        .game-grid {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 2rem;
+            width: 100%;
+            max-width: 1200px;
+            align-items: start;
+        }
+
+        /* Left Column: Dynasty Slots */
+        .dynasty-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .dynasty-box {
+            background: var(--bg-wood);
+            border: 2px solid var(--gold-matte);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 200px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            transition: var(--transition);
+        }
+
+        .dynasty-box.drag-over {
+            border-color: var(--gold-bright);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+            transform: scale(1.02);
+        }
+
+        .dynasty-header {
+            background: linear-gradient(to right, var(--china-red), #72160d);
+            border-bottom: 2px solid var(--gold-matte);
+            padding: 0.75rem;
+            text-align: center;
+            font-size: 1.4rem;
+            font-weight: 900;
+            color: var(--gold-bright);
+            letter-spacing: 2px;
+            text-shadow: 1px 1px 2px #000;
+        }
+
+        /* Drop Zone: Ancient Scroll style */
+        .drop-zone {
+            flex-grow: 1;
+            background-color: var(--paper-light);
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            min-height: 140px;
+            position: relative;
+            background-image: radial-gradient(rgba(0,0,0,0.03) 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+
+        /* Empty slot visual placeholder */
+        .drop-zone::after {
+            content: "將史事卡拖曳至此";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(44, 26, 12, 0.3);
+            font-size: 0.95rem;
+            pointer-events: none;
+            transition: var(--transition);
+            font-weight: 700;
+        }
+
+        .drop-zone.has-items::after {
+            opacity: 0;
+        }
+
+        /* Right Column: Event Cards Pool */
+        .pool-container {
+            background: var(--bg-wood);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            position: sticky;
+            top: 1.5rem;
+        }
+
+        .pool-header {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--gold-bright);
+            margin-bottom: 1.2rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+            padding-bottom: 0.5rem;
+            letter-spacing: 1px;
+        }
+
+        .cards-pool {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            max-height: 550px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        /* Custom Scrollbar for the pool */
+        .cards-pool::-webkit-scrollbar {
+            width: 6px;
+        }
+        .cards-pool::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+        }
+        .cards-pool::-webkit-scrollbar-thumb {
+            background: var(--gold-matte);
+            border-radius: 3px;
+        }
+
+        /* Drag-and-drop Card element */
+        .event-card {
+            background-color: #2c1a0c;
+            border: 1px solid var(--china-red);
+            border-left: 4px solid var(--china-red);
+            color: #f5ece3;
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            font-size: 0.95rem;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: var(--transition);
+        }
+
+        .event-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--gold-matte);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+        }
+
+        .event-card:active {
+            cursor: grabbing;
+        }
+
+        .event-card.dragging {
+            opacity: 0.4;
+            transform: scale(0.95);
+            border-style: dashed;
+        }
+
+        .card-icon {
+            font-size: 1.2rem;
+        }
+
+        /* Placed Card (inside Dynasty drop area) */
+        .placed-card {
+            background-color: var(--jade-green);
+            color: #fff;
+            border: 1px solid #1e7e43;
+            border-radius: 4px;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+            animation: zoom-in-glow 0.3s ease-out;
+            cursor: default;
+        }
+
+        @keyframes zoom-in-glow {
+            0% { transform: scale(0.8); box-shadow: 0 0 15px rgba(39, 174, 96, 0.8); }
+            100% { transform: scale(1); box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
+        }
+
+        .placed-card-left {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .placed-card-check {
+            font-weight: bold;
+            color: #fff;
+        }
+
+        /* Wrong match flash visual classes */
+        .wrong-flash {
+            animation: wrong-shake-red 0.3s ease-in-out;
+            border-color: var(--china-red-glow) !important;
+            box-shadow: 0 0 15px var(--china-red-glow) !important;
+        }
+
+        @keyframes wrong-shake-red {
+            0%, 100% { transform: translateX(0); background-color: var(--china-red); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        /* Victory Overlay screen */
+        .victory-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(18, 9, 4, 0.95);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease-out;
+        }
+
+        .victory-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .victory-card {
+            background: var(--bg-wood);
+            border: 3px double var(--gold-bright);
+            border-radius: 24px;
+            padding: 4rem 3rem;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.2);
+            transform: translateY(30px);
+            transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .victory-overlay.active .victory-card {
+            transform: translateY(0);
+        }
+
+        .victory-title {
+            font-size: 2.8rem;
+            color: var(--gold-bright);
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+            margin-bottom: 1rem;
+            letter-spacing: 4px;
+        }
+
+        .victory-subtitle {
+            font-size: 1.15rem;
+            color: #d1c0b0;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        .victory-score-box {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .victory-stat {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .victory-stat:last-child {
+            margin-bottom: 0;
+        }
+
+        .btn-restart {
+            background: linear-gradient(135deg, var(--china-red) 0%, #8c190f 100%);
+            border: 2px solid var(--gold-matte);
+            color: var(--gold-bright);
+            font-family: var(--font-serif);
+            font-size: 1.25rem;
+            font-weight: 700;
+            padding: 0.85rem 2.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(168, 35, 21, 0.4);
+        }
+
+        .btn-restart:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(168, 35, 21, 0.6);
+            border-color: var(--gold-bright);
+        }
+
+        /* Fireworks animation background on victory overlay */
+        .victory-canvas {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* RWD Breakpoints */
+        @media (max-width: 900px) {
+            .game-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .pool-container {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                z-index: 90;
+                border-radius: 16px 16px 0 0;
+                border: none;
+                border-top: 3px solid var(--gold-matte);
+                padding: 1rem;
+                background: var(--bg-wood);
+                box-shadow: 0 -10px 25px rgba(0,0,0,0.6);
+            }
+
+            .pool-header {
+                font-size: 1.05rem;
+                margin-bottom: 0.6rem;
+                padding-bottom: 0.2rem;
+            }
+
+            .cards-pool {
+                flex-direction: row;
+                gap: 0.8rem;
+                max-height: none;
+                overflow-x: auto;
+                overflow-y: hidden;
+                padding-bottom: 0.5rem;
+                padding-right: 0;
+            }
+
+            .event-card {
+                flex-shrink: 0;
+                max-width: 200px;
+                padding: 0.5rem 0.8rem;
+                font-size: 0.85rem;
+            }
+
+            body {
+                padding-bottom: 160px; /* Space for fixed bottom cards pool */
+            }
+        }
+        .back-map-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: var(--bg-wood);
+            border: 1px solid var(--gold-matte);
+            color: var(--gold-bright);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 700;
+            transition: var(--transition);
+            z-index: 999;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .back-map-btn:hover {
+            background: var(--china-red);
+            border-color: var(--gold-bright);
+            transform: scale(1.05);
+        }
+        @media (max-width: 900px) {
+            .back-map-btn {
+                position: static;
+                margin-bottom: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 回到大地圖按鈕 -->
+    <a href="../大冒險地圖/index.html" class="back-map-btn">← 回到大地圖</a>
+
+    <header>
+        <div class="container">
+            <h1>歷史朝代配對練習</h1>
+            <p>請將右側（或下方）史事卡，拖曳配對至正確的左側朝代格子內。</p>
+        </div>
+    </header>
+
+    <!-- Stats Panel -->
+    <div class="stats-bar">
+        <div class="stat-item">
+            <span>累計嘗試次數：</span>
+            <span class="stat-highlight" id="attempts-count">0</span>
+        </div>
+        <div class="stat-item">
+            <span>已成功配對：</span>
+            <span class="stat-highlight" id="progress-count">0 / 16</span>
+        </div>
+        <div>
+            <button class="btn-audio" onclick="toggleMute()" id="mute-btn">🎵 音效：開啟</button>
+        </div>
+    </div>
+
+    <!-- Game Layout Workspace -->
+    <main class="game-grid">
+        <!-- Dynasty slots -->
+        <section class="dynasty-container" id="dynastyContainer"></section>
+
+        <!-- Events pool -->
+        <section class="pool-container">
+            <h2 class="pool-header">史事卡池</h2>
+            <div class="cards-pool" id="cardsPool"></div>
+        </section>
+    </main>
+
+    <!-- Victory Overlay -->
+    <div class="victory-overlay" id="victoryOverlay">
+        <canvas class="victory-canvas" id="victoryCanvas"></canvas>
+        <div class="victory-card">
+            <div class="victory-title">功成名就</div>
+            <div class="victory-subtitle">恭喜！已將所有重要史事配對成功，對歷代興衰瞭如指掌！</div>
+            <div class="victory-score-box">
+                <div class="victory-stat">
+                    <span>總嘗試次數：</span>
+                    <span class="stat-highlight" id="final-attempts">0</span>
+                </div>
+                <div class="victory-stat">
+                    <span>配對準確率：</span>
+                    <span class="stat-highlight" id="final-accuracy">100%</span>
+                </div>
+            </div>
+            <button class="btn-restart" onclick="restartGame()">再玩一次</button>
+        </div>
+    </div>
+
+    <!-- Game Controller Logic -->
+    <script>
+        // Core Database (Directly hardcoded as requested)
+        const dynasties = [
+            { id: 1, name: "秦" },
+            { id: 2, name: "漢" },
+            { id: 3, name: "唐" },
+            { id: 4, name: "宋" },
+            { id: 5, name: "明" },
+            { id: 6, name: "清" }
+        ];
+
+        const eventsData = [
+            { id: 'e1',  dynasty_id: 1, text: "統一六國",     icon: "⚔️" },
+            { id: 'e2',  dynasty_id: 1, text: "修築萬里長城", icon: "🧱" },
+            { id: 'e3',  dynasty_id: 1, text: "焚書坑儒",     icon: "🔥" },
+            { id: 'e4',  dynasty_id: 2, text: "張騫通西域",   icon: "🐪" },
+            { id: 'e5',  dynasty_id: 2, text: "文景之治",     icon: "📜" },
+            { id: 'e6',  dynasty_id: 2, text: "罷黜百家獨尊儒術", icon: "📖" },
+            { id: 'e7',  dynasty_id: 3, text: "貞觀之治",     icon: "👑" },
+            { id: 'e8',  dynasty_id: 3, text: "安史之亂",     icon: "💥" },
+            { id: 'e9',  dynasty_id: 3, text: "玄奘西行取經", icon: "🧘" },
+            { id: 'e10', dynasty_id: 4, text: "王安石變法",   icon: "📜" },
+            { id: 'e11', dynasty_id: 4, text: "岳飛抗金",     icon: "🗡️" },
+            { id: 'e12', dynasty_id: 5, text: "鄭和下西洋",   icon: "⛵" },
+            { id: 'e13', dynasty_id: 5, text: "永樂大典編成", icon: "📚" },
+            { id: 'e14', dynasty_id: 6, text: "鴉片戰爭",     icon: "💣" },
+            { id: 'e15', dynasty_id: 6, text: "康熙盛世",     icon: "🌅" },
+            { id: 'e16', dynasty_id: 6, text: "辛亥革命終結", icon: "🏛️" }
+        ];
+
+        // UI Selectors
+        const dynastyContainer = document.getElementById('dynastyContainer');
+        const cardsPool = document.getElementById('cardsPool');
+        const attemptsCountEl = document.getElementById('attempts-count');
+        const progressCountEl = document.getElementById('progress-count');
+        const victoryOverlay = document.getElementById('victoryOverlay');
+        const finalAttemptsEl = document.getElementById('final-attempts');
+        const finalAccuracyEl = document.getElementById('final-accuracy');
+        const muteBtn = document.getElementById('mute-btn');
+
+        // State variables
+        let attempts = 0;
+        let matchedCount = 0;
+        let isMuted = false;
+        let activeDraggedCard = null;
+
+        // Audio synthesizer parameters
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            if (isMuted) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const now = audioCtx.currentTime;
+
+            if (type === 'correct') {
+                // Crystal clean ancient chime resonance (編磬/古鐘)
+                const osc2 = audioCtx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(659.25, now); // E5
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(987.77, now + 0.02); // B5
+
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+                osc.connect(gain);
+                osc2.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc2.start(now);
+                osc.stop(now + 0.6);
+                osc2.stop(now + 0.6);
+            } else if (type === 'wrong') {
+                // Short, low, warning thud
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(140, now);
+                osc.frequency.linearRampToValueAtTime(80, now + 0.15);
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(200, now);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'victory') {
+                // Festive celebration chimes and arpeggio
+                const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50]; // Pentatonic Chinese scale
+                scale.forEach((freq, idx) => {
+                    const singleOsc = audioCtx.createOscillator();
+                    const singleGain = audioCtx.createGain();
+                    singleOsc.type = 'sine';
+                    singleOsc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                    
+                    singleGain.gain.setValueAtTime(0.08, now + idx * 0.08);
+                    singleGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.4);
+
+                    singleOsc.connect(singleGain);
+                    singleGain.connect(audioCtx.destination);
+                    singleOsc.start(now + idx * 0.08);
+                    singleOsc.stop(now + idx * 0.08 + 0.4);
+                });
+            }
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            if (isMuted) {
+                muteBtn.innerText = "🔇 音效：關閉";
+            } else {
+                muteBtn.innerText = "🎵 音效：開啟";
+                playSound('correct'); // test sound
+            }
+        }
+
+        // Shuffle utility
+        function shuffleArray(arr) {
+            const result = [...arr];
+            for (let i = result.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [result[i], result[j]] = [result[j], result[i]];
+            }
+            return result;
+        }
+
+        // Build game components
+        function initGame() {
+            attempts = 0;
+            matchedCount = 0;
+            attemptsCountEl.innerText = attempts;
+            progressCountEl.innerText = `${matchedCount} / ${eventsData.length}`;
+            
+            dynastyContainer.innerHTML = '';
+            cardsPool.innerHTML = '';
+            victoryOverlay.classList.remove('active');
+
+            // 1. Create Dynasty Boxes
+            dynasties.forEach(dyn => {
+                const box = document.createElement('div');
+                box.className = 'dynasty-box';
+                box.dataset.id = dyn.id;
+
+                box.innerHTML = `
+                    <div class="dynasty-header">${dyn.name}代</div>
+                    <div class="drop-zone" id="drop-zone-${dyn.id}"></div>
+                `;
+
+                // Add Drag & Drop Listeners
+                const dropZone = box.querySelector('.drop-zone');
+                
+                box.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    if (!box.classList.contains('drag-over')) {
+                        box.classList.add('drag-over');
+                    }
+                });
+
+                box.addEventListener('dragleave', () => {
+                    box.classList.remove('drag-over');
+                });
+
+                box.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    box.classList.remove('drag-over');
+                    
+                    const cardId = e.dataTransfer.getData('text/plain');
+                    handleCardDrop(cardId, dyn.id, dropZone);
+                });
+
+                dynastyContainer.appendChild(box);
+            });
+
+            // 2. Create Event Cards Pool (shuffled)
+            const shuffledEvents = shuffleArray(eventsData);
+            shuffledEvents.forEach(evt => {
+                const card = document.createElement('div');
+                card.className = 'event-card';
+                card.id = evt.id;
+                card.draggable = true;
+                card.dataset.dynastyId = evt.dynasty_id;
+
+                card.innerHTML = `
+                    <span class="card-icon">${evt.icon}</span>
+                    <span>${evt.text}</span>
+                `;
+
+                // HTML5 Drag Event Handlers
+                card.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', card.id);
+                    activeDraggedCard = card;
+                    setTimeout(() => {
+                        card.classList.add('dragging');
+                    }, 0);
+                });
+
+                card.addEventListener('dragend', () => {
+                    card.classList.remove('dragging');
+                    activeDraggedCard = null;
+                });
+
+                cardsPool.appendChild(card);
+            });
+        }
+
+        // Check matching on drop
+        function handleCardDrop(cardId, dynastyId, dropZone) {
+            const card = document.getElementById(cardId);
+            if (!card) return;
+
+            attempts++;
+            attemptsCountEl.innerText = attempts;
+
+            const cardDynastyId = parseInt(card.dataset.dynastyId);
+
+            if (cardDynastyId === dynastyId) {
+                // CORRECT match
+                playSound('correct');
+                matchedCount++;
+                progressCountEl.innerText = `${matchedCount} / ${eventsData.length}`;
+
+                // Mark scroll zone with items
+                dropZone.classList.add('has-items');
+
+                // Render matching small item inside the scroll
+                const placedItem = document.createElement('div');
+                placedItem.className = 'placed-card';
+                
+                const cardText = card.querySelector('span:last-child').innerText;
+                const cardIcon = card.querySelector('.card-icon').innerText;
+                
+                placedItem.innerHTML = `
+                    <div class="placed-card-left">
+                        <span>${cardIcon}</span>
+                        <span>${cardText}</span>
+                    </div>
+                    <span class="placed-card-check">✓</span>
+                `;
+
+                dropZone.appendChild(placedItem);
+
+                // Remove from original pool
+                card.remove();
+
+                // Check Victory condition
+                if (matchedCount === eventsData.length) {
+                    showVictory();
+                }
+            } else {
+                // INCORRECT match
+                playSound('wrong');
+                
+                // Shake and flash card red
+                card.classList.add('wrong-flash');
+                setTimeout(() => {
+                    card.classList.remove('wrong-flash');
+                }, 300);
+            }
+        }
+
+        // Victory Screen overlay setup
+        let victoryAnimId = null;
+        function showVictory() {
+            // Write certificate to localStorage
+            localStorage.setItem('cert_dynasty', 'true');
+            
+            playSound('victory');
+            
+            // Calculate accuracy
+            const accuracy = Math.round((eventsData.length / attempts) * 100);
+            finalAttemptsEl.innerText = attempts;
+            finalAccuracyEl.innerText = `${accuracy}%`;
+
+            // Display overlay
+            setTimeout(() => {
+                victoryOverlay.classList.add('active');
+                startFireworks();
+            }, 600);
+        }
+
+        function restartGame() {
+            if (victoryAnimId) {
+                cancelAnimationFrame(victoryAnimId);
+            }
+            initGame();
+        }
+
+        // Golden Fireworks/Sparkles system for Victory screen
+        const canvasV = document.getElementById('victoryCanvas');
+        const ctxV = canvasV.getContext('2d');
+        let fireworkParticles = [];
+
+        function resizeVictoryCanvas() {
+            canvasV.width = window.innerWidth;
+            canvasV.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeVictoryCanvas);
+
+        function startFireworks() {
+            resizeVictoryCanvas();
+            fireworkParticles = [];
+            
+            function spawnFirework() {
+                if (!victoryOverlay.classList.contains('active')) return;
+                
+                const sx = Math.random() * canvasV.width;
+                const sy = Math.random() * (canvasV.height * 0.6) + (canvasV.height * 0.1);
+                const colors = ['#ffd700', '#ffd700', '#a82315', '#f39c12', '#ffffff'];
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                
+                for (let i = 0; i < 30; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = Math.random() * 4 + 2;
+                    fireworkParticles.push({
+                        x: sx,
+                        y: sy,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        size: Math.random() * 3 + 1.5,
+                        color: color,
+                        alpha: 1,
+                        decay: Math.random() * 0.015 + 0.01
+                    });
+                }
+                setTimeout(spawnFirework, Math.random() * 600 + 400);
+            }
+
+            spawnFirework();
+            animateFireworks();
+        }
+
+        function animateFireworks() {
+            if (!victoryOverlay.classList.contains('active')) return;
+
+            ctxV.fillStyle = 'rgba(18, 9, 4, 0.15)'; // Trail blend
+            ctxV.fillRect(0, 0, canvasV.width, canvasV.height);
+
+            for (let i = fireworkParticles.length - 1; i >= 0; i--) {
+                const p = fireworkParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.04; // gravity
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    fireworkParticles.splice(i, 1);
+                    continue;
+                }
+
+                ctxV.save();
+                ctxV.globalAlpha = p.alpha;
+                ctxV.fillStyle = p.color;
+                ctxV.shadowBlur = 8;
+                ctxV.shadowColor = p.color;
+                ctxV.beginPath();
+                ctxV.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctxV.fill();
+                ctxV.restore();
+            }
+
+            victoryAnimId = requestAnimationFrame(animateFireworks);
+        }
+
+        // Launch Game
+        initGame();
+    </script>
+</body>
+</html>

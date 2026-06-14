@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小學成語填字挑戰 ── 互動水墨書卷</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-page: #efe6d0; /* Faded rice paper */
+            --paper-light: #fcf8ee;
+            --paper-border: #dcd0b8;
+            --ink-black: #1a1a1a;
+            --ink-gray: #555555;
+            --seal-red: #c92a2a; /* Traditional vermilion seal red */
+            --seal-red-dark: #a61c1c;
+            --jade-green: #2b8a3e;
+            --gold-accent: #d4af37;
+            --font-serif: 'Noto Serif TC', serif;
+            --font-sans: 'Outfit', sans-serif;
+            --transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            touch-action: none; /* Disables default zoom/scroll gestures for custom pointer dragging */
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--ink-black);
+            font-family: var(--font-serif);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(26, 26, 26, 0.04) 0%, transparent 50%),
+                radial-gradient(circle at 90% 90%, rgba(26, 26, 26, 0.05) 0%, transparent 60%);
+            padding: 1.5rem;
+        }
+
+        /* Paper Scroll Container */
+        .scroll-wrapper {
+            width: 100%;
+            max-width: 760px;
+            background: var(--paper-light);
+            border: 1px solid var(--paper-border);
+            box-shadow: 
+                0 4px 6px rgba(0,0,0,0.05),
+                0 20px 40px rgba(44, 34, 20, 0.12);
+            border-radius: 4px;
+            padding: 2.5rem 2rem;
+            position: relative;
+            margin-top: 1rem;
+            overflow: hidden;
+        }
+
+        /* Traditional wood rollers for Chinese scroll */
+        .scroll-wrapper::before, .scroll-wrapper::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 12px;
+            background: linear-gradient(to right, #4a2f13, #8c5d33, #4a2f13);
+            border-radius: 6px;
+        }
+        .scroll-wrapper::before { top: 0; }
+        .scroll-wrapper::after { bottom: 0; }
+
+        /* Game Title */
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px dashed rgba(26, 26, 26, 0.15);
+            padding-bottom: 1.25rem;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--ink-black);
+            letter-spacing: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        header h1::before, header h1::after {
+            content: '';
+            width: 32px;
+            height: 2px;
+            background: var(--ink-black);
+            display: inline-block;
+        }
+
+        header p {
+            font-size: 0.95rem;
+            color: var(--ink-gray);
+            margin-top: 0.5rem;
+            letter-spacing: 1.5px;
+        }
+
+        /* Info Bar */
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            font-size: 1.05rem;
+            color: var(--ink-gray);
+            border-bottom: 1px solid rgba(26, 26, 26, 0.05);
+            padding-bottom: 0.8rem;
+        }
+
+        .info-left, .info-right {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .highlight {
+            font-family: var(--font-sans);
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--seal-red);
+        }
+
+        /* Mute Button */
+        .btn-mute {
+            background: transparent;
+            border: 1px solid var(--paper-border);
+            padding: 0.25rem 0.75rem;
+            font-size: 0.85rem;
+            font-family: var(--font-serif);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-mute:hover {
+            background: var(--bg-page);
+            border-color: var(--ink-black);
+        }
+
+        /* Question Area */
+        .question-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        /* 4-character Idiom Layout */
+        .idiom-display {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        /* Standard Calligraphy Box */
+        .char-box {
+            width: 86px;
+            height: 86px;
+            background-color: #faf6eb;
+            border: 2px solid var(--ink-black);
+            font-size: 3.2rem;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+        }
+
+        /* Blank Practicing grid style (米字格) */
+        .char-box.blank {
+            border: 2.5px solid var(--seal-red);
+            background-color: #fffdec;
+            box-shadow: inset 0 0 10px rgba(201, 42, 42, 0.06);
+        }
+
+        /* Draw grid lines inside blank practicing grid */
+        .char-box.blank::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: 
+                linear-gradient(to right, transparent 49%, rgba(201, 42, 42, 0.22) 50%, transparent 51%),
+                linear-gradient(to bottom, transparent 49%, rgba(201, 42, 42, 0.22) 50%, transparent 51%),
+                linear-gradient(45deg, transparent 49.5%, rgba(201, 42, 42, 0.12) 50%, transparent 50.5%),
+                linear-gradient(-45deg, transparent 49.5%, rgba(201, 42, 42, 0.12) 50%, transparent 50.5%);
+            background-size: 100% 100%;
+            pointer-events: none;
+        }
+
+        /* Correct seal stamp effect */
+        .char-box.blank.filled {
+            color: var(--seal-red);
+            border: 3.5px double var(--seal-red);
+            font-weight: 900;
+            background-color: #fff5f5;
+            box-shadow: inset 0 0 15px rgba(201, 42, 42, 0.15);
+            animation: stamp-slam-effect 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes stamp-slam-effect {
+            0% { transform: scale(1.6) rotate(-15deg); opacity: 0.3; }
+            100% { transform: scale(1) rotate(0); opacity: 1; }
+        }
+
+        /* Wrong shake class */
+        .wrong-flash {
+            animation: wrong-shake-animation 0.2s ease-in-out 2;
+        }
+
+        @keyframes wrong-shake-animation {
+            0%, 100% { transform: translateX(0); border-color: var(--seal-red); }
+            33% { transform: translateX(-6px); border-color: #ff0000; box-shadow: 0 0 8px #ff0000; }
+            66% { transform: translateX(6px); border-color: #ff0000; box-shadow: 0 0 8px #ff0000; }
+        }
+
+        /* Drag-over hover highlight */
+        .char-box.drag-hover {
+            background-color: #fffae0;
+            border-color: var(--gold-accent);
+            box-shadow: 0 0 12px var(--gold-accent);
+        }
+
+        /* Explanation / Meaning Area */
+        .explanation-box {
+            background: rgba(212, 175, 55, 0.06);
+            border-left: 4px solid var(--gold-accent);
+            padding: 1rem 1.5rem;
+            border-radius: 0 8px 8px 0;
+            width: 100%;
+            display: none;
+            animation: fade-in-explain 0.4s ease-out;
+        }
+
+        @keyframes fade-in-explain {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .explanation-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--gold-accent);
+            margin-bottom: 0.25rem;
+            letter-spacing: 1px;
+        }
+
+        .explanation-text {
+            font-size: 1.05rem;
+            line-height: 1.5;
+            color: var(--ink-gray);
+        }
+
+        /* Next Button */
+        .next-btn-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 1.5rem;
+        }
+
+        .btn-action {
+            background: linear-gradient(135deg, var(--seal-red) 0%, var(--seal-red-dark) 100%);
+            color: var(--paper-light);
+            border: 1px solid var(--gold-accent);
+            font-family: var(--font-serif);
+            font-size: 1.15rem;
+            font-weight: 700;
+            padding: 0.75rem 2.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(166, 28, 28, 0.3);
+            display: none;
+            transition: var(--transition);
+        }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(166, 28, 28, 0.45);
+        }
+
+        .btn-action:active {
+            transform: translateY(1px);
+        }
+
+        /* Cards Pool Area */
+        .pool-box {
+            margin-top: 2rem;
+            border-top: 1px dashed rgba(26, 26, 26, 0.15);
+            padding-top: 1.5rem;
+        }
+
+        .pool-title {
+            text-align: center;
+            font-size: 0.95rem;
+            color: var(--ink-gray);
+            margin-bottom: 1rem;
+            letter-spacing: 2px;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.75rem;
+            justify-content: center;
+        }
+
+        @media (max-width: 500px) {
+            .cards-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            .char-box {
+                width: 68px;
+                height: 68px;
+                font-size: 2.5rem;
+            }
+        }
+
+        /* Character Card element */
+        .char-card {
+            background-color: #faf4e5;
+            border: 1px solid var(--paper-border);
+            border-bottom: 3px solid var(--paper-border);
+            color: var(--ink-black);
+            font-size: 1.8rem;
+            font-weight: 700;
+            height: 62px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.08);
+            transition: opacity 0.2s, transform 0.15s;
+            position: relative;
+            z-index: 10;
+        }
+
+        .char-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--gold-accent);
+            box-shadow: 0 5px 12px rgba(44, 34, 20, 0.15);
+        }
+
+        .char-card:active {
+            cursor: grabbing;
+        }
+
+        /* Used card status */
+        .char-card.used {
+            opacity: 0.2;
+            pointer-events: none;
+            cursor: default;
+            box-shadow: none;
+            border-bottom-width: 1px;
+            transform: none !important;
+        }
+
+        /* Floating draggable duplicate copy style */
+        .floating-card {
+            position: fixed;
+            background-color: #faf4e5;
+            border: 2px solid var(--gold-accent);
+            color: var(--ink-black);
+            font-size: 1.8rem;
+            font-weight: 700;
+            width: 62px;
+            height: 62px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+            pointer-events: none; /* Crucial so drop elementFromPoint sees what is underneath */
+            z-index: 9999;
+            transform: scale(1.1);
+        }
+
+        /* End Game Summary View */
+        .summary-overlay {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            animation: fade-in-explain 0.4s ease-out;
+        }
+
+        .summary-title {
+            font-size: 2.6rem;
+            font-weight: 900;
+            color: var(--seal-red);
+            margin-bottom: 1rem;
+            letter-spacing: 4px;
+            text-shadow: 0 0 10px rgba(201, 42, 42, 0.15);
+        }
+
+        .summary-text {
+            font-size: 1.25rem;
+            color: var(--ink-gray);
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            max-width: 450px;
+        }
+
+        .summary-stamp {
+            border: 4px double var(--seal-red);
+            color: var(--seal-red);
+            font-size: 1.8rem;
+            font-weight: 900;
+            padding: 0.8rem 2.5rem;
+            border-radius: 12px;
+            margin-bottom: 2.5rem;
+            transform: rotate(-4deg);
+            display: inline-block;
+            box-shadow: 0 0 10px rgba(201, 42, 42, 0.1);
+        }
+        .back-map-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: var(--paper-light);
+            border: 1px solid var(--paper-border);
+            color: var(--ink-black);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 700;
+            transition: var(--transition);
+            z-index: 999;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+        .back-map-btn:hover {
+            background: var(--seal-red);
+            color: var(--paper-light);
+            border-color: var(--gold-accent);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(201, 42, 42, 0.25);
+        }
+        @media (max-width: 900px) {
+            .back-map-btn {
+                position: static;
+                margin-bottom: 1rem;
+                align-self: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 回到大地圖按鈕 -->
+    <a href="../大冒險地圖/index.html" class="back-map-btn">← 回到大地圖</a>
+
+    <div class="scroll-wrapper">
+        <!-- Main Game Interface -->
+        <div id="game-view">
+            <header>
+                <h1>成語填字挑戰</h1>
+                <p>將底下的漢字卡，拖曳放入紅色米字格中，填滿正確的成語。</p>
+            </header>
+
+            <!-- Progress bar -->
+            <div class="game-info">
+                <div class="info-left">
+                    <span>關卡進度：</span>
+                    <span class="highlight" id="progress-text">1 / 5</span>
+                </div>
+                <div class="info-right">
+                    <span>累計答錯：</span>
+                    <span class="highlight" id="mistakes-text">0 次</span>
+                    <button class="btn-mute" onclick="toggleMute()" id="mute-btn">🎵 音效：開</button>
+                </div>
+            </div>
+
+            <!-- Question display area -->
+            <div class="question-box">
+                <div class="idiom-display" id="idiomDisplay">
+                    <!-- Dynamic char boxes will generate here -->
+                </div>
+            </div>
+
+            <!-- Explanatory definitions card -->
+            <div class="explanation-box" id="explanationBox">
+                <div class="explanation-title">💡 釋義：</div>
+                <div class="explanation-text" id="explanationText"></div>
+            </div>
+
+            <!-- Next button -->
+            <div class="next-btn-container">
+                <button class="btn-action" id="nextBtn" onclick="nextQuestion()">下一題</button>
+            </div>
+
+            <!-- Cards selection area -->
+            <div class="pool-box" id="poolBox">
+                <div class="pool-title">拖曳以下漢字卡填入空格：</div>
+                <div class="cards-grid" id="cardsGrid">
+                    <!-- Character cards generate here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over Summary Interface -->
+        <div id="summary-view" class="summary-overlay">
+            <div class="summary-title">功成名就</div>
+            <div class="summary-subtitle" style="font-size: 1.1rem; color: var(--ink-gray); margin-bottom: 1.5rem;">國小成語填字挑戰 ── 完成！</div>
+            
+            <div class="summary-stamp">金榜題名</div>
+            
+            <div class="summary-text">
+                恭喜您完成了所有挑戰！這代表您的成語底子非常紮實。
+                <br><br>
+                總共答錯次數：<span class="highlight" id="summary-mistakes">0</span> 次
+            </div>
+            
+            <button class="btn-action" style="display: block;" onclick="restartGame()">重新挑戰</button>
+        </div>
+    </div>
+
+    <!-- Script Logic -->
+    <script>
+        // Database
+        const QUESTIONS = [
+            { id: 1, idiom: '一鳴驚人', blanks: [1, 2], answers: ['鳴', '驚'], meaning: '比喻平時默默無聞，突然做出驚人的成績。' },
+            { id: 2, idiom: '畫蛇添足', blanks: [1, 3], answers: ['蛇', '足'], meaning: '比喻多此一舉，不但無益，反而有害。' },
+            { id: 3, idiom: '守株待兔', blanks: [2, 3], answers: ['待', '兔'], meaning: '比喻死守狹隘經驗，妄想不勞而獲。' },
+            { id: 4, idiom: '亡羊補牢', blanks: [1, 3], answers: ['羊', '牢'], meaning: '比喻犯錯後及時設法補救，還來得及。' },
+            { id: 5, idiom: '井底之蛙', blanks: [0, 3], answers: ['井', '蛙'], meaning: '比喻眼界狹小、見識膚淺的人。' },
+            { id: 6, idiom: '拔苗助長', blanks: [1, 3], answers: ['苗', '長'], meaning: '比喻急於求成，方法不對，反而壞事。' },
+            { id: 7, idiom: '對牛彈琴', blanks: [1, 3], answers: ['牛', '琴'], meaning: '比喻對不懂道理的人講道理，白費力氣。' },
+            { id: 8, idiom: '自相矛盾', blanks: [2, 3], answers: ['矛', '盾'], meaning: '比喻言語或行為前後抵觸，相互矛盾。' },
+            { id: 9, idiom: '胸有成竹', blanks: [2, 3], answers: ['成', '竹'], meaning: '比喻做事前已有通盤的考慮和十足的把握。' },
+            { id: 10, idiom: '盲人摸象', blanks: [0, 2], answers: ['盲', '摸'], meaning: '比喻以偏概全，不能看清事物的全貌。' },
+            { id: 11, idiom: '狐假虎威', blanks: [0, 2], answers: ['狐', '虎'], meaning: '比喻憑藉別人的威勢來欺壓或恐嚇他人。' },
+            { id: 12, idiom: '鐵杵磨針', blanks: [0, 3], answers: ['鐵', '針'], meaning: '比喻只要有恆心，肯下苦功，再難的事也能成功。' }
+        ];
+
+        // Global characters pool for distractor items
+        const DISTRACTORS_POOL = [
+            '天', '地', '人', '日', '月', '山', '水', '花', '草', '木', 
+            '風', '雨', '雷', '電', '石', '田', '魚', '鳥', '獸', '心', 
+            '手', '口', '眼', '耳', '鼻', '飛', '跑', '跳', '唱', '神',
+            '氣', '活', '現', '聲', '色', '高', '低', '古', '今', '書'
+        ];
+
+        // State Variables
+        let selectedQuestions = [];
+        let currentIdx = 0;
+        let mistakes = 0;
+        let isMuted = false;
+        
+        let questionComplete = false;
+        let filledCount = 0;
+
+        // UI selectors
+        const gameView = document.getElementById('game-view');
+        const summaryView = document.getElementById('summary-view');
+        const progressText = document.getElementById('progress-text');
+        const mistakesText = document.getElementById('mistakes-text');
+        const idiomDisplay = document.getElementById('idiomDisplay');
+        const explanationBox = document.getElementById('explanationBox');
+        const explanationText = document.getElementById('explanationText');
+        const nextBtn = document.getElementById('nextBtn');
+        const poolBox = document.getElementById('poolBox');
+        const cardsGrid = document.getElementById('cardsGrid');
+        const summaryMistakes = document.getElementById('summary-mistakes');
+        const muteBtn = document.getElementById('mute-btn');
+
+        // Audio System
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            if (isMuted) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const now = audioCtx.currentTime;
+
+            if (type === 'correct') {
+                // Clear high-pitched coin/chime sound
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(659.25, now); // E5
+                osc.frequency.setValueAtTime(880.00, now + 0.06); // A5
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'wrong') {
+                // Damped thud / buzz sound
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(80, now + 0.15);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.16);
+            } else if (type === 'page') {
+                // Soft woodblock/paper slide sound
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.exponentialRampToValueAtTime(250, now + 0.1);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'victory') {
+                // Happy pentatonic arpeggio chime melody
+                const notes = [349.23, 392.00, 440.00, 523.25, 587.33, 698.46]; // F pentatonic scale
+                notes.forEach((freq, idx) => {
+                    const sOsc = audioCtx.createOscillator();
+                    const sGain = audioCtx.createGain();
+                    sOsc.type = 'sine';
+                    sOsc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                    sGain.gain.setValueAtTime(0.08, now + idx * 0.08);
+                    sGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.35);
+
+                    sOsc.connect(sGain);
+                    sGain.connect(audioCtx.destination);
+                    sOsc.start(now + idx * 0.08);
+                    sOsc.stop(now + idx * 0.08 + 0.35);
+                });
+            }
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            if (isMuted) {
+                muteBtn.innerText = "🔇 音效：關";
+            } else {
+                muteBtn.innerText = "🎵 音效：開";
+                playSound('correct');
+            }
+        }
+
+        // Shuffle utility
+        function shuffle(arr) {
+            const res = [...arr];
+            for (let i = res.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [res[i], res[j]] = [res[j], res[i]];
+            }
+            return res;
+        }
+
+        // Setup the game initially
+        function initGame() {
+            // Draw 5 random non-repeating questions
+            const shuffledQ = shuffle(QUESTIONS);
+            selectedQuestions = shuffledQ.slice(0, 5);
+            currentIdx = 0;
+            mistakes = 0;
+            
+            gameView.style.display = 'block';
+            summaryView.style.display = 'none';
+
+            loadQuestion();
+        }
+
+        // Load the question elements
+        function loadQuestion() {
+            questionComplete = false;
+            filledCount = 0;
+            mistakesText.innerText = `${mistakes} 次`;
+            progressText.innerText = `${currentIdx + 1} / 5`;
+            
+            explanationBox.style.display = 'none';
+            nextBtn.style.display = 'none';
+            poolBox.style.display = 'block';
+            
+            idiomDisplay.innerHTML = '';
+            cardsGrid.innerHTML = '';
+
+            const currentQ = selectedQuestions[currentIdx];
+
+            // 1. Render character slots
+            for (let i = 0; i < 4; i++) {
+                const isBlank = currentQ.blanks.includes(i);
+                const charBox = document.createElement('div');
+                charBox.className = isBlank ? 'char-box blank' : 'char-box';
+                
+                if (isBlank) {
+                    charBox.dataset.index = i;
+                    // Find correct answer index in blanks array
+                    const blankIdx = currentQ.blanks.indexOf(i);
+                    charBox.dataset.answer = currentQ.answers[blankIdx];
+                } else {
+                    charBox.innerText = currentQ.idiom[i];
+                }
+                
+                idiomDisplay.appendChild(charBox);
+            }
+
+            // 2. Render cards pool
+            // Generate answers + distractors
+            const answers = currentQ.answers;
+            
+            // Draw 13 unique distractors that are not in the answers
+            const filterDistractors = DISTRACTORS_POOL.filter(c => !currentQ.idiom.includes(c));
+            const shuffledDistractors = shuffle(filterDistractors);
+            const selectedDistractors = shuffledDistractors.slice(0, 13);
+
+            // Total 15 cards
+            const totalCards = [...answers, ...selectedDistractors];
+            const finalCards = shuffle(totalCards);
+
+            finalCards.forEach((char, index) => {
+                const card = document.createElement('div');
+                card.className = 'char-card';
+                card.innerText = char;
+                card.dataset.char = char;
+                card.id = `card-${index}`;
+
+                // Add Pointer Drag functionality (mobile-touch + desktop-mouse compatible)
+                card.addEventListener('pointerdown', onPointerDown);
+
+                cardsGrid.appendChild(card);
+            });
+        }
+
+        // Pointer Drag & Drop Engine (No dependencies)
+        let activeCard = null;
+        let startX = 0;
+        let startY = 0;
+        let initialOffsetLeft = 0;
+        let initialOffsetTop = 0;
+        let floatingCard = null;
+        let hoveredSlot = null;
+
+        function onPointerDown(e) {
+            if (questionComplete) return;
+
+            // Only respond to left clicks or touches
+            if (e.button !== undefined && e.button !== 0) return;
+
+            activeCard = e.currentTarget;
+            if (activeCard.classList.contains('used')) return;
+
+            initAudio(); // Initialize audio for iOS safaris
+
+            // Record starting pointer positions
+            startX = e.clientX;
+            startY = e.clientY;
+
+            // Capture bounding rect coordinates
+            const cardRect = activeCard.getBoundingClientRect();
+
+            // Setup styling variables
+            activeCard.style.opacity = '0.25';
+
+            // Create absolute-positioned floating duplicate to follow the pointer
+            floatingCard = document.createElement('div');
+            floatingCard.className = 'floating-card';
+            floatingCard.innerText = activeCard.dataset.char;
+            floatingCard.style.left = cardRect.left + 'px';
+            floatingCard.style.top = cardRect.top + 'px';
+            
+            // Visual offset calibration relative to pointer
+            floatingCard.dataset.offsetX = startX - cardRect.left;
+            floatingCard.dataset.offsetY = startY - cardRect.top;
+
+            document.body.appendChild(floatingCard);
+
+            // Listen globally to the window
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup', onPointerUp);
+            window.addEventListener('pointercancel', onPointerCancel);
+            
+            // Stop text selection browser bugs
+            e.preventDefault();
+        }
+
+        function onPointerMove(e) {
+            if (!floatingCard) return;
+
+            const ox = parseFloat(floatingCard.dataset.offsetX);
+            const oy = parseFloat(floatingCard.dataset.offsetY);
+            
+            // Translate the visual duplicate
+            const px = e.clientX - ox;
+            const py = e.clientY - oy;
+            floatingCard.style.left = px + 'px';
+            floatingCard.style.top = py + 'px';
+
+            // Detect drop target overlap
+            const cx = e.clientX;
+            const cy = e.clientY;
+            
+            // Check bounding boxes of non-filled blanks
+            const slots = document.querySelectorAll('.char-box.blank:not(.filled)');
+            let currentOver = null;
+
+            slots.forEach(slot => {
+                const rect = slot.getBoundingClientRect();
+                if (cx >= rect.left && cx <= rect.right &&
+                    cy >= rect.top && cy <= rect.bottom) {
+                    currentOver = slot;
+                }
+            });
+
+            // Handle hover class changes
+            if (currentOver !== hoveredSlot) {
+                if (hoveredSlot) hoveredSlot.classList.remove('drag-over');
+                hoveredSlot = currentOver;
+                if (hoveredSlot) hoveredSlot.classList.add('drag-over');
+            }
+        }
+
+        function onPointerUp(e) {
+            if (!activeCard) return;
+
+            // Remove hover states
+            if (hoveredSlot) {
+                hoveredSlot.classList.remove('drag-over');
+                
+                const correctChar = hoveredSlot.dataset.answer;
+                const droppedChar = activeCard.dataset.char;
+
+                if (correctChar === droppedChar) {
+                    // CORRECT match
+                    playSound('correct');
+                    
+                    hoveredSlot.innerText = droppedChar;
+                    hoveredSlot.classList.add('filled');
+                    activeCard.classList.add('used');
+                    
+                    filledCount++;
+                    
+                    // Verify if current question is fully complete
+                    const currentQ = selectedQuestions[currentIdx];
+                    if (filledCount === currentQ.blanks.length) {
+                        handleQuestionSuccess();
+                    }
+                } else {
+                    // INCORRECT match
+                    playSound('wrong');
+                    mistakes++;
+                    mistakesText.innerText = `${mistakes} 次`;
+
+                    // Shake the blank box to notify student
+                    hoveredSlot.classList.add('wrong-flash');
+                    setTimeout(() => {
+                        hoveredSlot.classList.remove('wrong-flash');
+                    }, 250);
+                }
+            } else {
+                // Dropped outside slot
+                playSound('wrong');
+            }
+
+            cleanDrag();
+        }
+
+        function onPointerCancel() {
+            cleanDrag();
+        }
+
+        function cleanDrag() {
+            if (activeCard) {
+                activeCard.style.opacity = '1';
+            }
+            if (floatingCard) {
+                floatingCard.remove();
+                floatingCard = null;
+            }
+            if (hoveredSlot) {
+                hoveredSlot.classList.remove('drag-over');
+                hoveredSlot = null;
+            }
+            
+            // Remove window listener binds
+            window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('pointerup', onPointerUp);
+            window.removeEventListener('pointercancel', onPointerCancel);
+            
+            activeCard = null;
+        }
+
+        // Handle question complete
+        function handleQuestionSuccess() {
+            questionComplete = true;
+            
+            // Hide selection pool, show definitions/explanations
+            poolBox.style.display = 'none';
+            
+            const currentQ = selectedQuestions[currentIdx];
+            explanationText.innerText = currentQ.meaning;
+            explanationBox.style.display = 'block';
+            
+            // Show next button
+            nextBtn.style.display = 'block';
+        }
+
+        // Navigate next card
+        function nextQuestion() {
+            playSound('page');
+            currentIdx++;
+            
+            if (currentIdx < 5) {
+                loadQuestion();
+            } else {
+                showSummary();
+            }
+        }
+
+        // Victory overlay trigger
+        function showSummary() {
+            // Write certificate to localStorage
+            localStorage.setItem('cert_idiom', 'true');
+            
+            playSound('victory');
+            gameView.style.display = 'none';
+            summaryView.style.display = 'flex';
+            summaryMistakes.innerText = mistakes;
+        }
+
+        function restartGame() {
+            playSound('page');
+            initGame();
+        }
+
+        // Play Game
+        initGame();
+    </script>
+</body>
+</html>
